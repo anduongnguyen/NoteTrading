@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm:*)",
+      "Bash(npx:*)",
+      "Bash(cargo:*)",
+      "Bash(git:status)",
+      "Bash(git:diff)",
+      "Bash(git:log)",
+      "Bash(git:add:*)",
+      "Bash(git:commit:*)",
+      "Read(**)",
+      "Write(src/**)",
+      "Write(src-tauri/src/**)",
+      "Write(src-tauri/migrations/**)",
+      "Write(.claude/**)",
+      "Edit(src/**)",
+      "Edit(src-tauri/src/**)",
+      "Edit(src-tauri/migrations/**)",
+      "Edit(.claude/**)",
+      "Edit(CLAUDE.md)",
+      "Edit(package.json)",
+      "Edit(tauri.conf.json)",
+      "Edit(tsconfig.json)"
+    ],
+    "deny": [
+      "Bash(rm:-rf:*)",
+      "Bash(git:push:*)",
+      "Bash(git:reset:--hard:*)",
+      "Read(.env*)",
+      "Read(**/secrets/**)",
+      "Write(.env*)",
+      "Write(**/.git/**)"
+    ]
+  },
+  "model": "claude-opus-4-7",
+  "env": {
+    "RUST_LOG": "debug",
+    "NODE_ENV": "development"
+  }
+}

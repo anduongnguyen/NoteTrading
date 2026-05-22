@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Font: Inter cho chữ, JetBrains Mono cho số.
+   Bundle font qua @fontsource ở bước UI sau — hiện fallback về system-ui. */
+:root {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background-color: #ffffff;
+  color: #1a1a1a;
+}
+
+/* Số liệu tài chính dùng tabular-nums để các cột số thẳng hàng */
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
