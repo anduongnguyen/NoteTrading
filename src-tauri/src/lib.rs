@@ -3,12 +3,20 @@ use tauri_plugin_sql::{Migration, MigrationKind};
 // Migration SQLite — đăng ký theo thứ tự version tăng dần.
 // Mỗi lần thêm migration: tạo file mới trong `migrations/` rồi include thêm vào đây.
 fn migrations() -> Vec<Migration> {
-    vec![Migration {
-        version: 1,
-        description: "initial schema: user_settings, capital_transactions, trades, ai_insights",
-        sql: include_str!("../migrations/0001_initial.sql"),
-        kind: MigrationKind::Up,
-    }]
+    vec![
+        Migration {
+            version: 1,
+            description: "initial schema: user_settings, capital_transactions, trades, ai_insights",
+            sql: include_str!("../migrations/0001_initial.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 2,
+            description: "allow null sl_pct/tp_pct for SKIP/CANCELED trades",
+            sql: include_str!("../migrations/0002_allow_null_sltp_for_skip.sql"),
+            kind: MigrationKind::Up,
+        },
+    ]
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

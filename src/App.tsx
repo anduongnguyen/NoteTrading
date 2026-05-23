@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { initializeApp } from './lib/db/init';
 import { Home } from './screens/Home';
+import { Step1Style } from './screens/NewTrade/Step1Style';
+import { Step2Trend } from './screens/NewTrade/Step2Trend';
+import { Step3Timeframes } from './screens/NewTrade/Step3Timeframes';
+import { Step4Decision } from './screens/NewTrade/Step4Decision';
+import { Step5Capital } from './screens/NewTrade/Step5Capital';
 import { Onboarding } from './screens/Onboarding';
 
 // HashRouter (không phải BrowserRouter) — tránh lỗi 404 khi reload trong Tauri,
@@ -57,10 +62,11 @@ function AppRoutes({ isFirstRun }: { isFirstRun: boolean }) {
       <Route path="/" element={<Navigate to={landing} replace />} />
       <Route path="/onboarding" element={<Onboarding />} />
       <Route path="/home" element={<Home />} />
-      <Route
-        path="/trade/new/step1"
-        element={<Placeholder title="Vào lệnh mới" description="Quy trình 5 bước — Step 1" />}
-      />
+      <Route path="/trade/new/step1" element={<Step1Style />} />
+      <Route path="/trade/new/step2" element={<Step2Trend />} />
+      <Route path="/trade/new/step3" element={<Step3Timeframes />} />
+      <Route path="/trade/new/step4" element={<Step4Decision />} />
+      <Route path="/trade/new/step5" element={<Step5Capital />} />
       <Route
         path="/history"
         element={<Placeholder title="Lịch sử lệnh" description="Danh sách lệnh kèm bộ lọc" />}

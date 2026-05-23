@@ -81,10 +81,10 @@ export interface Trade {
   reason: string;
   chart_image_path: string | null;
 
-  // Step 5: Vốn & SL/TP
+  // Step 5: Vốn & SL/TP (null khi lệnh SKIP/CANCELED — không vào lệnh)
   capital_at_entry: number;
-  sl_pct: number;
-  tp_pct: number;
+  sl_pct: number | null;
+  tp_pct: number | null;
 
   // Kết quả (cập nhật sau khi đóng lệnh)
   status: TradeStatus;

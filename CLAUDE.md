@@ -31,7 +31,7 @@ NoteTrading/
 │   └── types/              # TypeScript types
 ├── src-tauri/              # Rust backend
 │   ├── src/                # Commands, DB migrations
-│   └── tauri.conf.json     # Cấu hình app
+│   └── tauri.conf.cjson     # Cấu hình app
 ├── .claude/                # Bộ não Claude Code
 └── CLAUDE.md               # File này
 ```
@@ -96,6 +96,27 @@ Khi user yêu cầu tính năng mới:
 - `db-architect` — chuyên schema, migration, query optimization
 - `ai-analyst` — chuyên prompt engineering cho phân tích trading
 - `code-reviewer` — review PR trước khi merge
+
+## Context Management
+
+Dự án dài → cần kỷ luật giữ context Claude Code gọn và có checkpoint định kỳ.
+
+### Hooks tự động
+
+Dự án dùng 4 hooks trong `.claude/hooks/`:
+
+- `session-start.cjs` — load checkpoint mới nhất + 3 quyết định gần nhất khi mở session.
+- `user-prompt-check.cjs` — cảnh báo khi context ≥ 75% (vàng) / ≥ 85% (đỏ, yêu cầu checkpoint ngay).
+- `pre-compact.cjs` — backup transcript JSON sang `.claude/logs/`, sinh checkpoint markdown template trong `.claude/memory/`. Auto git-commit là **opt-in**: set env `NOTETRADING_AUTO_COMMIT_ON_COMPACT=1` mới bật.
+- `stop-log.cjs` (async) — append token usage vào `.claude/logs/usage-{YYYY-MM-DD}.cjsonl` mỗi turn.
+
+Hooks được đăng ký trong `.claude/settings.cjson` section `hooks`. Toàn bộ Node.cjs vanilla (Node 24), không có dependency ngoài. Mọi hook catch error → log `.claude/logs/hooks-error.log` → exit 0 (không bao giờ block session).
+
+### Quy ước
+
+- Khi user nói **"đo context"** → đọc file `.claude/logs/usage-*.cjsonl` mới nhất, lấy dòng cuối cho % hiện tại.
+- Khi user nói **"checkpoint"** → trigger PreCompact thủ công (hoặc `/compact`); sau khi script tạo template, Claude điền 2 section "Phase đang làm" và "TODO tiếp theo".
+- File trong `.claude/logs/` và `checkpoint-*.md` được gitignore — mỗi máy có lịch sử riêng. Chỉ `decisions.md` và rule files được commit.
 
 ## Lệnh hữu ích
 

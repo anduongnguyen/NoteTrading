@@ -73,10 +73,11 @@ Khi app báo `X not allowed. Permissions associated with this command: <permissi
 
 | Tính năng | Permissions cần thêm | Ghi chú |
 |-----------|----------------------|---------|
-| Đọc/ghi DB SQLite (INSERT/UPDATE/DELETE) | `sql:allow-load`, `sql:allow-execute`, `sql:allow-select`, `sql:allow-close` | Đã thêm cho Onboarding. |
-| Upload ảnh chart qua file picker | `dialog:allow-open`, `fs:allow-read-file`, `fs:allow-write-file` | Cần thêm scope `fs` cho `$APPDATA/charts/`. |
-| Paste ảnh chart từ clipboard | `clipboard-manager:allow-read-image` | `clipboard-manager:default` không bao gồm read-image. |
-| Lưu/đọc ảnh chart trên disk | `fs:allow-write-file`, `fs:allow-read-file` (+ scope `$APPDATA/charts/**`) | Tránh mở scope `**` hay `$HOME`. |
+| Đọc/ghi DB SQLite (INSERT/UPDATE/DELETE) | `sql:allow-load`, `sql:allow-execute`, `sql:allow-select`, `sql:allow-close` | ✅ Đã thêm (Onboarding). |
+| Upload ảnh chart qua file picker | `dialog:allow-open`, `fs:allow-read-file` | ✅ Đã thêm (Phase 5). |
+| Paste ảnh chart từ clipboard | `clipboard-manager:allow-read-image` | ✅ Đã thêm (Phase 5). `clipboard-manager:default` không bao gồm. |
+| Lưu/đọc/xoá ảnh chart trên disk | `fs:allow-write-file`, `fs:allow-read-file`, `fs:allow-mkdir`, `fs:allow-exists`, `fs:allow-remove` + scope object | ✅ Đã thêm (Phase 5). Hiện scope = `**` (broad — đánh đổi để file picker đọc được file user-selected). Tighten về `$APPDATA/**` cho write/remove sau khi có Rust command hỗ trợ. |
+| Drag-drop file từ Explorer | (đi kèm `fs:allow-read-file` ở trên) | ✅ Tauri `dragDropEnabled=true` mặc định — dùng `onDragDropEvent` (window-level), KHÔNG dùng HTML5 dragover/drop. |
 | Gọi Claude API | `http:default` thường đủ | **Nhớ** kiểm tra `csp.connect-src` trong `tauri.conf.json` có `https://api.anthropic.com`. |
 | Lưu API key vào secure store | `store:default` thường đủ | `set`/`save`/`get`/`load` đều nằm trong default. |
 | Đọc OS/locale (dark mode, ngôn ngữ) | `os:default` thường đủ | |

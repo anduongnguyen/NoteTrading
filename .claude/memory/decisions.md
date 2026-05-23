@@ -114,3 +114,77 @@ Tauri dev watcher tự phát hiện capability file thay đổi → rebuild Rust
 - `*:default` là sàn tối thiểu cho mọi plugin Tauri 2. Mọi action mutate phải có `*:allow-<action>` riêng.
 - **Quy tắc vàng:** message lỗi `X not allowed. Permissions associated with this command: <permission>:<action>` đã *nói thẳng* tên permission cần thêm — copy y nguyên vào capabilities là xong.
 - Đã bổ sung bảng tra cứu permission cho từng tính năng sắp tới + quy trình check vào [.claude/rules/tauri-build.md](.claude/rules/tauri-build.md) (mục "Permissions checklist") để các phiên sau không vấp lại lỗi này.
+
+---
+
+## 2026-05-23 — Codify automation via Claude Code hooks
+
+**Bối cảnh:** Phiên làm việc đã dài và đa giai đoạn (scaffold → DB → Onboarding → Home → store → 3 step). Cần tự động hóa context management để tránh quên checkpoint, mất transcript khi compact, và để cảnh báo sớm khi context gần đầy.
+
+**Quyết định:** Dùng 4 hooks Claude Code trong `.claude/hooks/`:
+1. **SessionStart** (`session-start.cjs`) — load checkpoint mới nhất + 3 quyết định gần nhất khi mở session.
+2. **UserPromptSubmit** (`user-prompt-check.cjs`) — cảnh báo khi context ≥ 75% (vàng) / ≥ 85% (đỏ).
+3. **PreCompact** (`pre-compact.cjs`) — backup transcript JSON, sinh checkpoint markdown template. Auto git-commit là **opt-in** qua `NOTETRADING_AUTO_COMMIT_ON_COMPACT=1` (mặc định off để tránh commit không có review).
+4. **Stop** (`stop-log.cjs`, async) — append usage log vào `.claude/logs/usage-{YYYY-MM-DD}.jsonl` mỗi turn.
+
+**Lý do:**
+- Anthropic recommend hooks cho long sessions; đây là pattern đã proven.
+- Vanilla Node.js (Node 24 sẵn), không phụ thuộc, không cần `npm install`.
+- Mọi hook xử lý error gracefully (try/catch + log vào `.claude/logs/hooks-error.log`), exit 0 để không bao giờ block session.
+- Token count đọc từ `usage.input_tokens + cache_read + cache_creation` của message gần nhất trong transcript JSONL — chính xác hơn ước lượng chars/4.
+
+**Trade-off / lưu ý quan trọng:**
+- Checkpoint markdown 1 file/ngày: nếu compact nhiều lần trong ngày sẽ ghi đè. Chấp nhận; transcript JSON backup giữ history thật (timestamp tới phút).
+- **Auto-commit phải opt-in** vì Claude Code safety classifier chặn script auto-commit không gate. Tradeoff đúng — user vẫn có thể bật qua env var khi cần.
+- **Agent self-config file không sửa được tự động** — Claude coi đó là self-modification (hard block). User phải paste section hooks vào file config thủ công lần đầu setup.
+
+**Files giữ trong git:** `.claude/hooks/*.cjs`, `.claude/memory/decisions.md`. Phải dùng `.cjs` (CommonJS) vì root `package.json` có `"type": "module"`. **Bị ignore:** `.claude/logs/`, `.claude/memory/checkpoint-*.md` (mỗi máy có checkpoint riêng).
+
+---
+
+## 2026-05-23 — Phase 5: Chart image storage strategy
+
+**Bối cảnh:** Step 4 cần upload ảnh chart TradingView qua 3 cách (file picker / paste clipboard / drag-drop). Cần quyết định format lưu trữ và xử lý lifecycle file.
+
+**Quyết định:**
+- **Lưu vào `%APPDATA%\com.notetrading.app\charts\`** (Windows) — đồng nhất với storage paths chuẩn của Tauri. Tự tạo thư mục nếu chưa có.
+- **Filename pattern: `chart-{timestamp_ms}-{random6chars}.{ext}`** — timestamp + random tránh collision, dễ debug khi cần truy lệnh theo thời gian.
+- **Path tuyệt đối lưu vào `trades.chart_image_path`** (cột TEXT NULL). Ảnh KHÔNG vào DB.
+- **`deleteChartImage` idempotent** — không throw khi file đã không tồn tại; dùng được cho "thay ảnh" và "xóa" mà không lo race.
+- **Encode RGBA → PNG qua `OffscreenCanvas`** khi paste clipboard, vì `@tauri-apps/plugin-clipboard-manager.readImage().rgba()` trả raw RGBA, không phải PNG.
+- **Drag-drop dùng Tauri `onDragDropEvent`** (window-level), KHÔNG HTML5 — vì `dragDropEnabled=true` mặc định khiến HTML5 events không fire.
+
+**Lý do:**
+- `decisions.md` (entry 2026-05-22) đã quy định không lưu ảnh base64 vào DB — tránh DB phình to.
+- Path tuyệt đối self-contained, dùng được ngay không cần resolve baseDir mỗi lần read. Tradeoff: không portable cross-machine — chấp nhận vì local-first.
+- Random suffix tránh collision khi 2 file được lưu cùng millisecond (paste nhanh, vv).
+
+**Permission identifier sai từng vấp:**
+- `core:path:allow-app-data-dir` **không tồn tại** — `appDataDir()` đã được cover bởi `core:path:default` (qua `core:default`).
+- `fs:allow-app-data-dir` **không tồn tại** — không có permission action "app-data-dir" trong fs plugin; scope dùng `fs:scope` hoặc bundled `fs:allow-appdata-*`.
+
+**Bài học bổ sung cho Tauri permissions:**
+- Khi capabilities/default.json build fail, Tauri in ra danh sách permission hợp lệ — copy chính xác từ đó, **không đoán** tên dựa trên ngữ nghĩa.
+
+---
+
+## 2026-05-23 — Phase 6 — Full 5-step flow complete + migration 0002
+
+**Bối cảnh:** Step 5 cần lưu lệnh vào DB qua `tradeRepo.create()`. Schema 0001 yêu cầu `sl_pct`/`tp_pct` NOT NULL + CHECK > 0 — không hỗ trợ lệnh SKIP (user ghi nhật ký "không vào lệnh", không có SL/TP).
+
+**Quyết định:** Thêm migration `0002_allow_null_sltp_for_skip.sql` nới lỏng constraint:
+- Bỏ `NOT NULL` trên `sl_pct`, `tp_pct`.
+- Đổi `CHECK (val > 0)` → `CHECK (val IS NULL OR val > 0)` — vẫn cấm 0/âm, cho phép NULL.
+- SQLite không hỗ trợ ALTER COLUMN → dùng pattern recreate-table-and-rename. `INSERT INTO trades_new SELECT * FROM trades` map đúng vì column order giữ nguyên schema 0001.
+
+**Lý do không dùng dummy values (sl_pct=0.01) cho SKIP:**
+- Dữ liệu lừa dối → AI phân tích sau này sẽ nhầm rằng user thực sự đặt SL 0.01% (vô nghĩa).
+- Schema phải phản ánh đúng business: SKIP không có SL/TP — NULL là semantic chính xác.
+- Migration một lần, sau đó sạch sẽ vĩnh viễn.
+
+**Tradeoff khi Step 5 finalize:**
+- `handleSubmit` chạy với try/catch — nếu `tradeRepo.create()` lỗi (DB locked, constraint vi phạm), user vẫn ở Step 5 với `submitError` hiển thị + nút "Lưu lệnh" enable lại để retry. KHÔNG reset draft, KHÔNG navigate — tránh mất dữ liệu Step 1-4 user đã điền.
+- Khi thành công: `tradeRepo.create()` → `draft.reset()` (xoá localStorage qua `persist.clearStorage()`) → `navigate('/home')`. Order quan trọng: reset BEFORE navigate để Home không thấy stale draft khi mount.
+- File ảnh chart KHÔNG bị xoá sau submit thành công — path đã link với DB record, sẽ dùng cho display ở History/Stats.
+
+**Trạng thái dự án sau Phase 6:** MVP quy trình "Vào lệnh mới 5 bước" hoàn tất end-to-end. Từ Home → Step 1 → 2 → 3 → 4 (kèm ảnh chart) → 5 → ghi DB → quay Home với lệnh mới hiện trong "Lệnh gần đây". Còn lại trong MVP: trang Lịch sử (filter), trang Capital (nạp/rút), trang Stats (charts), trang Settings (currency / Claude API key). V2 sẽ là integration Claude API.

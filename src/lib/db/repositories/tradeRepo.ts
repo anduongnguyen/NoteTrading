@@ -12,7 +12,12 @@ export interface TradeFilter {
   limit?: number; // giới hạn số row trả về
 }
 
-/** Dữ liệu cần thiết để tạo lệnh mới (Step 1-5), trước khi có kết quả. */
+/**
+ * Dữ liệu cần thiết để tạo lệnh mới (Step 1-5), trước khi có kết quả.
+ *
+ * - `sl_pct`/`tp_pct` cho phép `null` — dùng cho lệnh SKIP (không vào lệnh).
+ * - `status` optional, mặc định 'OPEN'. Truyền 'CANCELED' khi SKIP.
+ */
 export type NewTrade = Pick<
   Trade,
   | 'style'
@@ -27,7 +32,7 @@ export type NewTrade = Pick<
   | 'sl_pct'
   | 'tp_pct'
 > &
-  Partial<Pick<Trade, 'context_note' | 'chart_image_path' | 'emotion'>>;
+  Partial<Pick<Trade, 'context_note' | 'chart_image_path' | 'emotion' | 'status'>>;
 
 /** Thống kê tổng hợp lệnh. */
 export interface TradeStats {
@@ -134,10 +139,11 @@ export async function getStats(): Promise<TradeStats> {
   };
 }
 
-/** Tạo lệnh mới với status='OPEN'. Trả về id của lệnh. */
+/** Tạo lệnh mới. Status mặc định 'OPEN' (truyền 'CANCELED' cho SKIP). Trả về id. */
 export async function create(trade: NewTrade): Promise<number> {
   const db = await getDb();
   const now = Date.now();
+  const status = trade.status ?? 'OPEN';
   const { lastInsertId } = await db.execute(
     `INSERT INTO trades (
        style, daily_trend, context_note,
@@ -145,7 +151,7 @@ export async function create(trade: NewTrade): Promise<number> {
        decision, symbol, reason, chart_image_path,
        capital_at_entry, sl_pct, tp_pct,
        emotion, status, created_at, updated_at
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'OPEN', ?, ?)`,
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       trade.style,
       trade.daily_trend,
@@ -161,6 +167,7 @@ export async function create(trade: NewTrade): Promise<number> {
       trade.sl_pct,
       trade.tp_pct,
       trade.emotion ?? null,
+      status,
       now,
       now,
     ],
