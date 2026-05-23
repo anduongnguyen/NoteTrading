@@ -8,6 +8,11 @@ import { Step3Timeframes } from './screens/NewTrade/Step3Timeframes';
 import { Step4Decision } from './screens/NewTrade/Step4Decision';
 import { Step5Capital } from './screens/NewTrade/Step5Capital';
 import { Onboarding } from './screens/Onboarding';
+import { Capital } from './screens/Capital';
+import { History } from './screens/History';
+import { Settings as SettingsScreen } from './screens/Settings';
+import { Stats } from './screens/Stats';
+import { TradeDetail } from './screens/TradeDetail';
 
 // HashRouter (không phải BrowserRouter) — tránh lỗi 404 khi reload trong Tauri,
 // nơi app phục vụ qua custom protocol thay vì web server.
@@ -16,19 +21,6 @@ type InitState =
   | { status: 'loading' }
   | { status: 'ready'; isFirstRun: boolean }
   | { status: 'error'; message: string };
-
-/** Màn hình placeholder — sẽ được thay bằng screen thật ở các bước MVP tiếp theo. */
-function Placeholder({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-2 p-6 text-center">
-      <h1 className="text-heading font-medium text-ink">{title}</h1>
-      <p className="text-body text-ink-secondary">{description}</p>
-      <span className="mt-2 rounded-pill bg-surface-secondary px-3 py-1 text-label text-ink-tertiary">
-        Màn hình placeholder — chưa triển khai
-      </span>
-    </div>
-  );
-}
 
 /** Hiển thị trong lúc khởi tạo database. */
 function LoadingScreen() {
@@ -67,22 +59,11 @@ function AppRoutes({ isFirstRun }: { isFirstRun: boolean }) {
       <Route path="/trade/new/step3" element={<Step3Timeframes />} />
       <Route path="/trade/new/step4" element={<Step4Decision />} />
       <Route path="/trade/new/step5" element={<Step5Capital />} />
-      <Route
-        path="/history"
-        element={<Placeholder title="Lịch sử lệnh" description="Danh sách lệnh kèm bộ lọc" />}
-      />
-      <Route
-        path="/stats"
-        element={<Placeholder title="Thống kê" description="Đường cong vốn, win rate, R:R" />}
-      />
-      <Route
-        path="/capital"
-        element={<Placeholder title="Quản lý vốn" description="Nạp / rút và lịch sử dòng tiền" />}
-      />
-      <Route
-        path="/settings"
-        element={<Placeholder title="Cài đặt" description="Cấu hình app, API key Claude" />}
-      />
+      <Route path="/trade/:id" element={<TradeDetail />} />
+      <Route path="/history" element={<History />} />
+      <Route path="/stats" element={<Stats />} />
+      <Route path="/capital" element={<Capital />} />
+      <Route path="/settings" element={<SettingsScreen />} />
       <Route path="*" element={<Navigate to={landing} replace />} />
     </Routes>
   );

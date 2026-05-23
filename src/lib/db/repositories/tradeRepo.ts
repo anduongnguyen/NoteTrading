@@ -2,6 +2,40 @@ import Decimal from 'decimal.js';
 import type { Trade, TradeStatus, TradingStyle } from '@/types/db';
 import { getDb } from '../index';
 
+/**
+ * Row trả về từ DB — `chart_images` là JSON string (cột TEXT). Cột legacy
+ * `chart_image_path` vẫn còn trong schema nhưng code mới không đọc nữa.
+ */
+type TradeRow = Omit<Trade, 'chart_images'> & {
+  chart_images: string | null;
+  chart_image_path?: string | null;
+};
+
+/** Parse JSON `chart_images` an toàn; fallback `chart_image_path` cũ; cuối cùng []. */
+function parseChartImages(row: TradeRow): string[] {
+  if (row.chart_images) {
+    try {
+      const parsed: unknown = JSON.parse(row.chart_images);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((p): p is string => typeof p === 'string' && p !== '');
+      }
+    } catch {
+      // fall through
+    }
+  }
+  // Fallback legacy: trade cũ trước migration 0003 (defensive — migration đã backfill).
+  if (row.chart_image_path) return [row.chart_image_path];
+  return [];
+}
+
+/** Map row DB → Trade (parse JSON). */
+function toTrade(row: TradeRow): Trade {
+  const { chart_image_path: _legacy, chart_images: _raw, ...rest } = row;
+  void _legacy;
+  void _raw;
+  return { ...rest, chart_images: parseChartImages(row) };
+}
+
 /** Bộ lọc cho danh sách lệnh. */
 export interface TradeFilter {
   status?: TradeStatus;
@@ -32,7 +66,7 @@ export type NewTrade = Pick<
   | 'sl_pct'
   | 'tp_pct'
 > &
-  Partial<Pick<Trade, 'context_note' | 'chart_image_path' | 'emotion' | 'status'>>;
+  Partial<Pick<Trade, 'context_note' | 'chart_images' | 'emotion' | 'status'>>;
 
 /** Thống kê tổng hợp lệnh. */
 export interface TradeStats {
@@ -54,7 +88,7 @@ const UPDATABLE_COLUMNS = new Set<string>([
   'decision',
   'symbol',
   'reason',
-  'chart_image_path',
+  'chart_images',
   'capital_at_entry',
   'sl_pct',
   'tp_pct',
@@ -83,8 +117,9 @@ export async function getAll(filter?: TradeFilter): Promise<Trade[]> {
     params.push(filter.style);
   }
   if (filter?.symbol) {
-    conditions.push('symbol = ?');
-    params.push(filter.symbol);
+    // LIKE % % — partial match (case-insensitive vì symbol luôn UPPERCASE ở Step 4)
+    conditions.push('symbol LIKE ?');
+    params.push(`%${filter.symbol}%`);
   }
   if (filter?.fromDate !== undefined) {
     conditions.push('created_at >= ?');
@@ -100,17 +135,18 @@ export async function getAll(filter?: TradeFilter): Promise<Trade[]> {
   if (filter?.limit !== undefined) {
     params.push(filter.limit);
   }
-  return db.select<Trade[]>(
+  const rows = await db.select<TradeRow[]>(
     `SELECT * FROM trades${where} ORDER BY created_at DESC${limitClause}`,
     params,
   );
+  return rows.map(toTrade);
 }
 
 /** Lấy một lệnh theo id, trả về null nếu không tồn tại. */
 export async function getById(id: number): Promise<Trade | null> {
   const db = await getDb();
-  const rows = await db.select<Trade[]>('SELECT * FROM trades WHERE id = ?', [id]);
-  return rows[0] ?? null;
+  const rows = await db.select<TradeRow[]>('SELECT * FROM trades WHERE id = ?', [id]);
+  return rows[0] ? toTrade(rows[0]) : null;
 }
 
 /**
@@ -144,11 +180,12 @@ export async function create(trade: NewTrade): Promise<number> {
   const db = await getDb();
   const now = Date.now();
   const status = trade.status ?? 'OPEN';
+  const chartImagesJson = JSON.stringify(trade.chart_images ?? []);
   const { lastInsertId } = await db.execute(
     `INSERT INTO trades (
        style, daily_trend, context_note,
        h4_trend, h1_trend, m15_trend,
-       decision, symbol, reason, chart_image_path,
+       decision, symbol, reason, chart_images,
        capital_at_entry, sl_pct, tp_pct,
        emotion, status, created_at, updated_at
      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -162,7 +199,7 @@ export async function create(trade: NewTrade): Promise<number> {
       trade.decision,
       trade.symbol,
       trade.reason,
-      trade.chart_image_path ?? null,
+      chartImagesJson,
       trade.capital_at_entry,
       trade.sl_pct,
       trade.tp_pct,
@@ -190,7 +227,10 @@ export async function update(id: number, partial: Partial<Trade>): Promise<void>
 
   const db = await getDb();
   const setClause = entries.map(([key]) => `${key} = ?`).join(', ');
-  const values = entries.map(([, value]) => value);
+  const values = entries.map(([key, value]) =>
+    // chart_images là array trong type → serialize JSON khi ghi DB
+    key === 'chart_images' ? JSON.stringify(value ?? []) : value,
+  );
   await db.execute(`UPDATE trades SET ${setClause}, updated_at = ? WHERE id = ?`, [
     ...values,
     Date.now(),

@@ -69,12 +69,13 @@ CREATE TABLE trades (
   decision TEXT NOT NULL CHECK (decision IN ('BUY', 'SELL', 'SKIP')),
   symbol TEXT NOT NULL,                         -- EURUSD, XAUUSD, BTCUSD...
   reason TEXT NOT NULL,                         -- Lý do vào lệnh
-  chart_image_path TEXT,                        -- Path đến file ảnh local
+  chart_image_path TEXT,                        -- (LEGACY) cột cũ — không đọc từ migration 0003
+  chart_images TEXT,                            -- JSON array path ảnh đa khung, ≤4 slot (xem dưới)
 
-  -- Step 5: Vốn & SL/TP
+  -- Step 5: Vốn & SL/TP (migration 0002: cho phép NULL cho SKIP/CANCELED)
   capital_at_entry REAL NOT NULL,               -- Snapshot vốn lúc vào lệnh
-  sl_pct REAL NOT NULL CHECK (sl_pct > 0),
-  tp_pct REAL NOT NULL CHECK (tp_pct > 0),
+  sl_pct REAL CHECK (sl_pct IS NULL OR sl_pct > 0),
+  tp_pct REAL CHECK (tp_pct IS NULL OR tp_pct > 0),
 
   -- Kết quả (cập nhật sau)
   status TEXT NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'WIN', 'LOSS', 'BREAKEVEN', 'CANCELED')),
@@ -98,6 +99,27 @@ CREATE INDEX idx_trades_status ON trades(status);
 CREATE INDEX idx_trades_style ON trades(style);
 CREATE INDEX idx_trades_symbol ON trades(symbol);
 ```
+
+#### `chart_images` — JSON array đa khung
+
+Cột `chart_images` lưu **JSON string** (cột TEXT) chứa mảng path tuyệt đối các file ảnh chart, **tối đa 4 slot**. Index → label suy ra ở frontend từ constant `CHART_SLOT_LABELS` (xem [src/types/db.ts](../../src/types/db.ts)):
+
+| Index | Label   | Mục đích                           |
+|------:|---------|------------------------------------|
+| 0     | D1/H4   | Overview xu hướng dài hạn          |
+| 1     | H1      | Trung hạn                          |
+| 2     | M15     | Entry timing                       |
+| 3     | Markup  | Kế hoạch / annotation              |
+
+**Repository contract:**
+- `tradeRepo.getById/getAll` parse JSON → `Trade.chart_images: string[]`. JSON không hợp lệ hoặc non-array → fallback `[]`.
+- `tradeRepo.create/update` stringify `string[]` → JSON khi ghi DB.
+- **Backward compat:** nếu `chart_images IS NULL` và `chart_image_path` (cột legacy) có giá trị → fallback array 1 phần tử. Migration 0003 đã backfill nên trường hợp này hiếm.
+
+**Tại sao không tách 4 cột riêng:**
+- Mở rộng số slot trong tương lai (≥4, vd thêm "Trade execution") không cần thêm migration.
+- Slot trống chỉ là mảng ngắn hơn, không phải NULL — dễ reasoning hơn.
+- Trade-off: không index/query theo từng slot riêng được. OK vì không có usecase đó (ảnh là display-only, không filter/aggregate).
 
 ### `ai_insights` (V2)
 Lưu các insight AI phân tích định kỳ.

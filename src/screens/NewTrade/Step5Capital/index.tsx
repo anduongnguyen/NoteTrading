@@ -121,7 +121,7 @@ export function Step5Capital() {
       decision: draft.decision,
       symbol: draft.symbol,
       reason: draft.reason,
-      chart_image_path: draft.chartImagePath,
+      chart_images: draft.chartImages,
       capital_at_entry: currentCapital,
       sl_pct: isSkip ? null : slValid,
       tp_pct: isSkip ? null : tpValid,

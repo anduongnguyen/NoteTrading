@@ -44,12 +44,14 @@ export function Home() {
               decided={data.decided}
               totalTrades={data.totalTrades}
               openTrades={data.openTrades}
+              onOpenStats={() => navigate('/stats')}
             />
             <NewTradeButton onClick={() => navigate('/trade/new/step1')} />
             <RecentTrades
               trades={data.recentTrades}
               totalCount={data.totalTrades}
               onViewAll={() => navigate('/history')}
+              onTradeClick={(id) => navigate(`/trade/${id}`)}
             />
           </>
         )}

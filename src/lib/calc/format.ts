@@ -84,3 +84,14 @@ export function formatDateTime(ts: number): string {
   const MM = String(d.getMinutes()).padStart(2, '0');
   return `${dd}/${mm} ${HH}:${MM}`;
 }
+
+/** Format ngày giờ đầy đủ: DD/MM/YYYY HH:mm. */
+export function formatDateTimeLong(ts: number): string {
+  const d = new Date(ts);
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  const HH = String(d.getHours()).padStart(2, '0');
+  const MM = String(d.getMinutes()).padStart(2, '0');
+  return `${dd}/${mm}/${yyyy} ${HH}:${MM}`;
+}

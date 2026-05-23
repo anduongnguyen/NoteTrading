@@ -9,10 +9,10 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
-// Stub ChartUpload — tránh load Tauri APIs trong test env. Logic chi tiết test ở ChartUpload.test.tsx.
-vi.mock('./ChartUpload', () => ({
-  ChartUpload: ({ value }: { value: string | null }) => (
-    <div data-testid="chart-upload-stub">{value ? `chart:${value}` : 'no-chart'}</div>
+// Stub ChartUploadGrid — tránh load Tauri APIs (getCurrentWindow) trong test env.
+vi.mock('./ChartUploadGrid', () => ({
+  ChartUploadGrid: ({ value }: { value: string[] }) => (
+    <div data-testid="chart-upload-stub">{`charts:${value.length}`}</div>
   ),
 }));
 

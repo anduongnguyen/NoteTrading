@@ -28,7 +28,8 @@ export interface DraftTrade {
   decision: Decision | null;
   symbol: string;
   reason: string;
-  chartImagePath: string | null;
+  /** Mảng path tuyệt đối các ảnh chart (tối đa 4 slot; xem CHART_SLOT_LABELS). */
+  chartImages: string[];
   emotion: Emotion | null;
   // Step 5: SL/TP
   slPct: number | null;
@@ -50,7 +51,7 @@ export interface DraftTradeStore extends DraftTrade {
     decision: Decision,
     symbol: string,
     reason: string,
-    chartImagePath?: string | null,
+    chartImages?: string[],
     emotion?: Emotion | null,
   ) => void;
   setStep5: (slPct: number, tpPct: number) => void;
@@ -78,7 +79,7 @@ const initialDraft: DraftTrade = {
   decision: null,
   symbol: '',
   reason: '',
-  chartImagePath: null,
+  chartImages: [],
   emotion: null,
   slPct: null,
   tpPct: null,
@@ -93,12 +94,12 @@ export const useDraftTradeStore = create<DraftTradeStore>()(
       setStep1: (style) => set({ style }),
       setStep2: (dailyTrend, contextNote) => set({ dailyTrend, contextNote }),
       setStep3: (h4Trend, h1Trend, m15Trend) => set({ h4Trend, h1Trend, m15Trend }),
-      setStep4: (decision, symbol, reason, chartImagePath, emotion) =>
+      setStep4: (decision, symbol, reason, chartImages, emotion) =>
         set({
           decision,
           symbol,
           reason,
-          chartImagePath: chartImagePath ?? null,
+          chartImages: chartImages ?? [],
           emotion: emotion ?? null,
         }),
       setStep5: (slPct, tpPct) => set({ slPct, tpPct }),
@@ -201,7 +202,7 @@ export const useDraftTradeStore = create<DraftTradeStore>()(
     {
       name: 'notetrading:draft-trade',
       // Chỉ persist trường dữ liệu, không persist các action (function không serialize được).
-      // chartImagePath là string ngắn (đường dẫn file) — vẫn persist; bản thân ảnh không bao giờ vào localStorage.
+      // chartImages là string ngắn (đường dẫn file) — vẫn persist; bản thân ảnh không bao giờ vào localStorage.
       partialize: (state) => ({
         style: state.style,
         dailyTrend: state.dailyTrend,
@@ -212,7 +213,7 @@ export const useDraftTradeStore = create<DraftTradeStore>()(
         decision: state.decision,
         symbol: state.symbol,
         reason: state.reason,
-        chartImagePath: state.chartImagePath,
+        chartImages: state.chartImages,
         emotion: state.emotion,
         slPct: state.slPct,
         tpPct: state.tpPct,

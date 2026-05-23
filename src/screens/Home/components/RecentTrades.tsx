@@ -5,10 +5,11 @@ interface RecentTradesProps {
   trades: Trade[];
   totalCount: number;
   onViewAll: () => void;
+  onTradeClick: (id: number) => void;
 }
 
 /** Danh sách 3 lệnh gần đây + link "Xem tất cả" nếu còn lệnh khác. */
-export function RecentTrades({ trades, totalCount, onViewAll }: RecentTradesProps) {
+export function RecentTrades({ trades, totalCount, onViewAll, onTradeClick }: RecentTradesProps) {
   return (
     <section>
       <div className="mb-2 flex items-center justify-between">
@@ -29,7 +30,7 @@ export function RecentTrades({ trades, totalCount, onViewAll }: RecentTradesProp
         <ul className="space-y-2">
           {trades.map((trade) => (
             <li key={trade.id}>
-              <TradeRow trade={trade} />
+              <TradeRow trade={trade} onClick={() => onTradeClick(trade.id)} />
             </li>
           ))}
         </ul>
@@ -38,9 +39,13 @@ export function RecentTrades({ trades, totalCount, onViewAll }: RecentTradesProp
   );
 }
 
-function TradeRow({ trade }: { trade: Trade }) {
+function TradeRow({ trade, onClick }: { trade: Trade; onClick: () => void }) {
   return (
-    <div className="rounded-md border border-border bg-surface p-3">
+    <button
+      type="button"
+      onClick={onClick}
+      className="block w-full cursor-pointer rounded-md border border-border bg-surface p-3 text-left transition-colors hover:border-border-hover hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info"
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="font-mono text-body font-medium text-ink">{trade.symbol}</span>
@@ -53,7 +58,7 @@ function TradeRow({ trade }: { trade: Trade }) {
         {trendArrow(trade.h1_trend)}
         {trendArrow(trade.m15_trend)} · {formatDateTime(trade.created_at)}
       </p>
-    </div>
+    </button>
   );
 }
 

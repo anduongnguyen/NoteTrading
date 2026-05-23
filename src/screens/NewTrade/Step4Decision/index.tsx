@@ -1,8 +1,9 @@
 import { type ChangeEvent, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { StepLayout } from '@/components/layouts/StepLayout';
+import { deleteUnusedCharts } from '@/lib/storage/chartImages';
 import { useDraftTradeStore } from '@/stores/draftTradeStore';
-import { ChartUpload } from './ChartUpload';
+import { ChartUploadGrid } from './ChartUploadGrid';
 import { ConflictWarning } from './ConflictWarning';
 import { DecisionButtons } from './DecisionButtons';
 import { EmotionTags } from './EmotionTags';
@@ -24,7 +25,7 @@ export function Step4Decision() {
   const decision = useDraftTradeStore((s) => s.decision);
   const symbol = useDraftTradeStore((s) => s.symbol);
   const emotion = useDraftTradeStore((s) => s.emotion);
-  const chartImagePath = useDraftTradeStore((s) => s.chartImagePath);
+  const chartImages = useDraftTradeStore((s) => s.chartImages);
   const setField = useDraftTradeStore((s) => s.setField);
 
   const [reasonLocal, setReasonLocal] = useState(
@@ -126,16 +127,13 @@ export function Step4Decision() {
             />
           </div>
 
-          <div>
-            <p className="mb-1.5 text-[13px] font-medium text-ink-secondary">
-              Ảnh biểu đồ TradingView{' '}
-              <span className="font-normal text-ink-tertiary">(tùy chọn)</span>
-            </p>
-            <ChartUpload
-              value={chartImagePath}
-              onChange={(path) => setField('chartImagePath', path)}
-            />
-          </div>
+          <ChartUploadGrid
+            value={chartImages}
+            onChange={(next) => {
+              void deleteUnusedCharts(next, chartImages);
+              setField('chartImages', next);
+            }}
+          />
 
           <EmotionTags selected={emotion} onChange={(e) => setField('emotion', e)} />
 

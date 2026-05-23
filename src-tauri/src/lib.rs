@@ -16,6 +16,12 @@ fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/0002_allow_null_sltp_for_skip.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 3,
+            description: "add chart_images JSON array column, backfill from chart_image_path",
+            sql: include_str!("../migrations/0003_chart_images_array.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

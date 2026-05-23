@@ -33,7 +33,7 @@ function makeTrade(overrides: Partial<Trade> = {}): Trade {
     decision: 'BUY',
     symbol: 'EURUSD',
     reason: 'Test',
-    chart_image_path: null,
+    chart_images: [],
     capital_at_entry: 1000,
     sl_pct: 1,
     tp_pct: 2,

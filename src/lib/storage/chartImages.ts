@@ -167,3 +167,18 @@ export async function deleteChartImage(absolutePath: string): Promise<void> {
     // Idempotent — silent fail
   }
 }
+
+/**
+ * Xoá các file trong `previousPaths` mà không còn xuất hiện trong `currentPaths`.
+ * Dùng khi user thay/xoá slot ảnh — tránh leak file trên disk.
+ *
+ * Idempotent + best-effort: lỗi ở 1 file không chặn các file khác.
+ */
+export async function deleteUnusedCharts(
+  currentPaths: readonly string[],
+  previousPaths: readonly string[],
+): Promise<void> {
+  const keep = new Set(currentPaths);
+  const toDelete = previousPaths.filter((p) => p && !keep.has(p));
+  await Promise.all(toDelete.map((p) => deleteChartImage(p)));
+}

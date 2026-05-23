@@ -35,6 +35,20 @@ export type Currency = 'USD' | 'VND' | 'EUR';
 /** Chế độ giao diện. */
 export type Theme = 'light' | 'dark' | 'auto';
 
+/**
+ * Label các slot ảnh chart theo INDEX (0..3).
+ * Quy ước thứ tự: D1/H4 (overview) → H1 (trung) → M15 (entry) → Markup (kế hoạch).
+ */
+export const CHART_SLOT_LABELS = ['D1/H4', 'H1', 'M15', 'Markup'] as const;
+
+/** Số slot tối đa cho ảnh chart. */
+export const CHART_SLOT_COUNT = CHART_SLOT_LABELS.length;
+
+/** Lấy label cho slot tại index — fallback cho index ngoài [0..3]. */
+export function getChartSlotLabel(index: number): string {
+  return CHART_SLOT_LABELS[index] ?? `Slot ${index + 1}`;
+}
+
 // ---- Bảng ----
 
 /** Bảng `user_settings` — cấu hình app, luôn có đúng 1 row (id=1). */
@@ -79,7 +93,12 @@ export interface Trade {
   decision: Decision;
   symbol: string;
   reason: string;
-  chart_image_path: string | null;
+  /**
+   * Mảng path tuyệt đối các ảnh chart đa khung (tối đa 4 slot).
+   * Index → label suy ra qua `CHART_SLOT_LABELS`: 0=D1/H4, 1=H1, 2=M15, 3=Markup.
+   * Lưu trong DB dưới dạng JSON string ở cột `chart_images`; repo tự parse khi đọc.
+   */
+  chart_images: string[];
 
   // Step 5: Vốn & SL/TP (null khi lệnh SKIP/CANCELED — không vào lệnh)
   capital_at_entry: number;
